@@ -1,0 +1,10 @@
+{
+  "factors": {
+    "energy": 62.1,
+    "environment": 10.0,
+    "cooling": 63.3,
+    "connectivity": 55.6,
+    "planning": 85.0
+  },
+  "overall": 53.7
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WattWhere scoring verification</title>
+  <style>
+    body { max-width: 54rem; margin: 3rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+    section { border-top: 1px solid #bbb; }
+    li { margin-block: 0.35rem; overflow-wrap: anywhere; }
+    [data-status="pass"] { color: #18562d; }
+    [data-status="fail"] { color: #a12328; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>WattWhere scoring verification</h1>
+    <p>Runs the scoring module against three fixtures using synthetic demo data.</p>
+    <p id="status" role="status">Loading fixtures…</p>
+    <div id="results"></div>
+    <noscript>Enable JavaScript to run the checks.</noscript>
+  </main>
+  <script type="module" src="./preview.mjs"></script>
+</body>
+</html>

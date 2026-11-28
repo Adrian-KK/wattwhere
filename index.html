@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore an illustrative atlas for data centre and EV charging site selection in Ireland.">
+  <meta name="theme-color" content="#000000">
+  <title>WattWhere | Ireland siting atlas</title>
+  <link id="leaflet-css" rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>.lang-toggle{margin-inline-start:.5rem}</style>
+  <script defer src="assets/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="assets/js/i18n.js"></script>
+  <script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner page-width">
+      <a class="wordmark" href="#/map"><span class="survey-mark" aria-hidden="true"></span>WattWhere</a>
+      <nav id="site-nav" aria-label="Main navigation">
+        <a href="#/map" data-route="map">Atlas</a>
+        <a href="#/tour" data-route="tour">Project tour</a>
+        <div class="lang-toggle button-group" role="group" aria-label="Language">
+          <button type="button" class="button lang-btn" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="button lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="map-page" class="map-page" hidden>
+    <div class="app-layout atlas-workspace" id="atlas-workspace">
+
+      <!-- Left sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div>
+            <h1 id="map-title" tabindex="-1" class="atlas-title" data-i18n="atlas.title">Ireland siting atlas</h1>
+            <p class="data-note" data-i18n="atlas.note">Synthetic demo data · Approximate boundary</p>
+          </div>
+          <div class="mode-switch" role="group" aria-label="Siting mode">
+            <button type="button" data-mode="datacentre" aria-pressed="true" data-i18n="mode.datacentre">Data Centres</button>
+            <button type="button" data-mode="ev" aria-pressed="false" data-i18n="mode.ev">EV Charging</button>
+          </div>
+        </div>
+
+        <div class="sidebar-controls">
+          <div class="button-group utility-controls">
+            <button id="guide-replay" class="button" type="button" data-i18n="btn.guide-replay">Guide</button>
+            <button id="share-view" class="button" type="button" data-i18n="btn.share">Share</button>
+            <button id="reset-view" class="button" type="button" data-i18n="btn.reset">Reset</button>
+            <span id="share-status" role="status"></span>
+          </div>
+
+          <section id="guide" class="guide" aria-label="3-minute walkthrough" hidden>
+            <strong class="guide-label" data-i18n="guide.label">3-minute walkthrough</strong>
+            <p id="guide-text"></p>
+            <div class="button-group">
+              <button id="guide-next" class="button" type="button" data-i18n="guide.next">Next</button>
+              <button id="guide-skip" class="button" type="button" data-i18n="guide.skip">Skip / close</button>
+            </div>
+          </section>
+
+          <noscript><p class="notice">Enable JavaScript to explore the WattWhere atlas.</p></noscript>
+          <div id="data-status" class="notice" role="status" hidden>
+            <span id="data-message"></span>
+            <button id="retry-data" class="button" type="button" hidden data-i18n="btn.retry">Retry</button>
+          </div>
+        </div>
+
+        <!-- Analysis panels in sidebar -->
+        <div class="sidebar-panels">
+          <details class="sheet weights-sheet mobile-panel" open>
+            <summary class="sheet-heading"><h2 data-i18n="weights.heading">Factor weights</h2></summary>
+            <div class="sheet-body">
+              <p class="panel-note" data-i18n="weights.note">Adjust each factor's share of the overall score.</p>
+              <div id="weight-fields" class="weight-fields"></div>
+              <p id="weight-fallback" class="panel-note" role="status" hidden data-i18n="weights.fallback">All sliders are at zero. Default weights apply.</p>
+              <h3 class="minor-heading" data-i18n="weights.presets-heading">Weight presets</h3>
+              <div id="presets" class="button-group" role="group" aria-label="Weight presets"></div>
+            </div>
+          </details>
+
+          <details id="leaderboard-panel" class="sheet mobile-panel" open>
+            <summary class="sheet-heading"><h2 id="leaderboard-title" data-i18n="leaderboard.heading">Leaderboard</h2><span class="secondary" data-i18n="leaderboard.top10">Top 10</span></summary>
+            <div id="leaderboard" class="sheet-body board-body"></div>
+          </details>
+        </div>
+      </aside>
+
+      <!-- Main map + detail area -->
+      <div class="map-column">
+        <section class="map-sheet" aria-label="Map and metric controls">
+          <div class="metric-controls">
+            <div id="factor-buttons" class="factor-buttons" role="group" aria-label="Map factor"></div>
+            <label class="metric-select" for="sub-metric">
+              <span data-i18n="metric.map-layer">Map layer</span>
+              <select id="sub-metric"><option value="" data-i18n="metric.overall-score">Overall score</option></select>
+            </label>
+          </div>
+          <div class="map-stage">
+            <div id="map" role="region" aria-label="Interactive map of Ireland"></div>
+            <p id="map-message" class="map-message" role="status" data-i18n="map.loading">Loading the interactive map…</p>
+            <p id="basemap-status" class="basemap-status" role="status" hidden data-i18n="map.basemap-unavailable">OpenStreetMap tiles are currently unavailable.</p>
+            <section id="legend" class="map-legend" aria-labelledby="legend-title" hidden>
+              <h2 id="legend-title"></h2>
+              <div id="legend-scale"></div>
+              <p id="confidence-key" class="legend-note"><span aria-hidden="true"></span><span data-i18n="legend.confidence">Dashed border = grid proxy &gt;20 km, lower confidence</span></p>
+            </section>
+          </div>
+        </section>
+
+        <!-- Tile detail panel -->
+        <aside id="tile-panel" class="tile-panel" aria-labelledby="tile-heading">
+          <div class="sheet-heading">
+            <h2 id="tile-heading" tabindex="-1" data-i18n="tile.heading">Tile detail</h2>
+            <button id="close-tile" class="button" type="button" hidden data-i18n="btn.close-tile">Close</button>
+          </div>
+          <div id="tile-detail" class="tile-detail" tabindex="0">
+            <p class="empty-state" data-i18n="tile.empty">Select a tile on the map or open a site from the leaderboard.</p>
+          </div>
+        </aside>
+
+        <!-- Analysis panels below map -->
+        <nav class="mobile-anchors" aria-label="Panel shortcuts">
+          <a href="#sensitivity-panel" data-i18n="mobile.sensitivity">Sensitivity</a>
+          <a href="#comparison-panel" data-i18n="mobile.comparison">Comparison</a>
+          <a href="#shortlist-panel" data-i18n="mobile.shortlist">Shortlist</a>
+        </nav>
+
+        <div class="analysis-grid">
+          <details id="sensitivity-panel" class="sheet wide-sheet mobile-panel" open>
+            <summary class="sheet-heading"><h2 id="sensitivity-title" data-i18n="sensitivity.full">Weight sensitivity — adjust sliders to see how the top 10 changes</h2></summary>
+            <p class="sheet-body panel-note" data-i18n="sensitivity.note">Compare the top ten under current and default weights.</p>
+            <div id="sensitivity" class="sheet-body"></div>
+          </details>
+
+          <details id="comparison-panel" class="sheet wide-sheet mobile-panel" open>
+            <summary class="sheet-heading">
+              <h2 id="comparison-title" tabindex="-1" data-i18n="comparison.heading">A/B comparison</h2>
+            </summary>
+            <div class="sheet-body">
+              <button id="clear-comparison" class="button" type="button" hidden data-i18n="btn.clear-comparison">Clear</button>
+              <p id="mode-recalculation" role="status" hidden></p>
+              <div id="comparison"></div>
+            </div>
+          </details>
+
+          <details id="shortlist-panel" class="sheet wide-sheet mobile-panel" open>
+            <summary class="sheet-heading">
+              <h2 id="shortlist-title" tabindex="-1" data-i18n="shortlist.heading">Shortlist</h2>
+              <span id="shortlist-count" class="secondary"></span>
+            </summary>
+            <div class="sheet-body">
+              <p id="shortlist-warning" class="panel-note" role="status" hidden data-i18n="shortlist.warning">Local storage is unavailable. Your shortlist is saved only for this visit.</p>
+              <p id="shortlist-mode" class="panel-note"></p>
+              <div id="shortlist"></div>
+            </div>
+          </details>
+        </div>
+      </div><!-- end .map-column -->
+
+    </div><!-- end .app-layout -->
+    <p id="action-status" class="action-status" role="status" hidden></p>
+  </main>
+
+  <main id="tour-page" class="page-width tour-page" hidden>
+    <header class="tour-heading">
+      <p data-i18n="tour.intro">WattWhere compares illustrative sites for data centres and EV charging in Ireland. Adjust factor weights to see how rankings change, then inspect and compare sites. The data is synthetic and the scores are calculated in your browser. This atlas is a demonstration, not a site assessment.</p>
+      <h1 id="tour-title" tabindex="-1" data-i18n="tour.heading">How does one map compare siting options across Ireland?</h1>
+      <p data-i18n="tour.lede">Planning a data centre or EV charging station in Ireland involves trade-offs between sites. WattWhere puts siting factors on one map so you can see why a site scores higher and which sites enter the top ten when priorities change.</p>
+    </header>
+
+    <div class="tour-layout">
+      <section class="tour-section" aria-labelledby="tour-how">
+        <h2 id="tour-how" data-i18n="tour.how">Try it yourself</h2>
+        <ol class="tour-steps">
+          <li data-i18n="tour.step.0">Go back to the map and select "Data Centres". Pan or zoom the map, click a grid cell, or open a site from the leaderboard.</li>
+          <li data-i18n="tour.step.1">Switch to "Energy" and other dimensions. Use "Map layer" to pick wind speed, grid distance, and other raw metrics. Check the legend, and expand factors in the detail panel to see raw values and sub-scores.</li>
+          <li data-i18n="tour.step.2">Drag the sliders in "Factor weights" or select "Green energy first". Check "Weight sensitivity" to see the top ten and rank changes under current versus default weights.</li>
+          <li data-i18n="tour.step.3">Click "Set as A" and "Set as B" on two different sites. Scroll to "A/B comparison" to see per-factor scores, then add the winner or both sites to the shortlist.</li>
+          <li data-i18n="tour.step.4">Switch to "EV Charging" and compare traffic, grid capacity, amenities, land cost, and population density for the same grid cells. The shortlist rescores under the current mode.</li>
+        </ol>
+        <a class="button primary" href="#/map" data-i18n="tour.cta">Open the map</a>
+      </section>
+
+      <aside class="tour-boundary" aria-labelledby="tour-data">
+        <h2 id="tour-data" data-i18n="tour.data">Data and map boundaries</h2>
+        <p data-i18n="tour.data.p1">All grid factor values are synthetic demo data generated with a fixed random seed (20261130), not real measurements. Spatial trends were added during generation: stronger wind on the west coast, better solar on the south-east, denser grid proxies near Dublin and Cork.</p>
+        <p data-i18n="tour.data.p2">Scoring, weight normalisation, rankings, and comparisons are calculated in the browser. Each summary sentence references its values and is generated from templates, with no live LLM call.</p>
+        <p data-i18n="tour.data.p3">Base map tiles are from OpenStreetMap. The Ireland boundary is approximate; each grid cell is about 10 km across, suitable for regional-scale demonstration, not parcel-level decisions.</p>
+      </aside>
+
+      <section class="tour-section" aria-labelledby="tour-changes">
+        <h2 id="tour-changes" data-i18n="tour.changes">Design notes</h2>
+        <p data-i18n="tour.changes.p">This project implements a factor-scoring siting method as a static website, computed directly in the browser. Visitors need no account or API key to adjust weights and check numeric summaries. The data centre mode flags exclusions from protected areas or current flooding, and low-confidence grid cells beyond 20 km from a grid proxy.</p>
+      </section>
+
+      <section class="tour-section tour-ideas" aria-labelledby="tour-ideas-title">
+        <h2 id="tour-ideas-title" data-i18n="tour.ideas">Three things to try</h2>
+        <dl>
+          <div><dt data-i18n="tour.ideas.weight.dt">Weight sensitivity</dt><dd data-i18n="tour.ideas.weight.dd">Show current and default top-ten side by side to find sites that enter or exit the rankings with a single weight change.</dd></div>
+          <div><dt data-i18n="tour.ideas.ab.dt">A/B comparison</dt><dd data-i18n="tour.ideas.ab.dd">Compare two sites overall and per factor, explain the winner with specific score gaps, and save to the shortlist.</dd></div>
+          <div><dt data-i18n="tour.ideas.ev.dt">EV charging mode</dt><dd data-i18n="tour.ideas.ev.dd">Use the same scoring engine and spatial grid with a different set of factors and weights to see how the same location ranks for a different use.</dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

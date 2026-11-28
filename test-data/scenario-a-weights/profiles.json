@@ -1,0 +1,5 @@
+{
+  "default": {},
+  "green-energy-first": { "energy": 65, "connectivity": 5, "environment": 12, "cooling": 15, "planning": 3 },
+  "grid-first": { "energy": 40, "connectivity": 45, "environment": 5, "cooling": 3, "planning": 7 }
+}
